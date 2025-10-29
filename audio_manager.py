@@ -16,17 +16,18 @@ class AudioManager:
     """
     Manages microphone input -> server, and server audio -> speaker output.
 
-    - Capture mic audio in small chunks, resample to the negotiated model rate (16 kHz or 24 kHz),
-      base64-encode, and enqueue for sending to the GPT model.
-    - Buffer incoming audio from GPT and play it out smoothly in near-realtime.
+    - Capture mic audio in small chunks, resample to 16kHz (required by Gemini),
+      and enqueue for sending to the Gemini Live API.
+    - Buffer incoming audio from Gemini (24kHz) and play it out smoothly in near-realtime.
     """
 
     def __init__(self, action_manager, loop, input_rate=48000, output_rate=24000, chunk_size=2048):
         self.action_manager = action_manager
         self.loop = loop  # Store the loop reference
 
+        # Gemini Live API requires 16kHz input, outputs 24kHz
         model_rate_override = os.environ.get("MODEL_SAMPLE_RATE")
-        preferred_model_rate = int(model_rate_override or output_rate)
+        preferred_model_rate = int(model_rate_override or 16000)  # Default to 16kHz for Gemini
         desired_input_rate = int(os.environ.get("AUDIO_INPUT_RATE", input_rate))
         # Desired speaker rate defaults to preferred model rate but may be overridden
         desired_speaker_rate = int(os.environ.get("AUDIO_OUTPUT_RATE", preferred_model_rate))
@@ -57,16 +58,15 @@ class AudioManager:
             is_input=False
         )
 
-        # Finalize model (server) rate: default to 24 kHz when devices can sustain it, else 16 kHz
+        # Finalize model (server) rate: Gemini requires 16kHz input
         if model_rate_override:
             override_rate = int(model_rate_override)
             self.model_rate = 24000 if override_rate >= 24000 else 16000
             if override_rate not in (16000, 24000):
                 print(f"[AudioManager] MODEL_SAMPLE_RATE override {override_rate} Hz normalized to {self.model_rate} Hz (supported: 16000 or 24000)")
         else:
-            available_rates = [rate for rate in (self.input_rate, self.speaker_rate) if rate]
-            min_rate = min(available_rates) if available_rates else 0
-            self.model_rate = 24000 if min_rate >= 24000 else 16000
+            # Default to 16kHz for Gemini Live API input requirement
+            self.model_rate = 16000
 
         # Derive chunk sizes tuned for each domain (model ↔ devices)
         self.model_chunk_frames = base_chunk_frames
