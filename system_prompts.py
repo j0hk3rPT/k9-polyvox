@@ -1,3 +1,9 @@
+# Voice mappings for Gemini Live API:
+# OpenAI voice -> Gemini voice
+# ash -> Aoede, ballad -> Puck, echo -> Kore, alloy -> Charon
+# sage -> Leda, shimmer -> Orus, verse -> Zephyr, coral -> Fenrir
+# Available Gemini voices: Puck (default), Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr
+
 personas = [
     {
         "name": "Admiral Rufus Ironpaw",

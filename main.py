@@ -16,15 +16,11 @@ from realtime_client import RealtimeClient
 import threading
 import multiprocessing
 
-from keys import OPENAI_API_KEY  # Adjust to wherever your key is
-# Or define OPENAI_API_KEY = "..."
+from keys import GOOGLE_API_KEY  # Adjust to wherever your key is
 
-WS_URL = "wss://api.openai.com/v1/realtime"
-MODEL = "gpt-realtime"
-
-headers = {
-    "Authorization": f"Bearer {OPENAI_API_KEY}",
-}
+# Using Gemini 2.0 Flash Live - best for free tier usage
+# Gemini free tier: 500 requests/day, 250k tokens/minute
+MODEL = "models/gemini-2.0-flash-live-001"
 
 # Global references for cleanup during shutdown
 action_manager = None
@@ -109,9 +105,8 @@ async def main():
     audio_manager = AudioManager(action_manager=action_manager, loop=loop)
 
     client = RealtimeClient(
-        ws_url=WS_URL,
+        api_key=GOOGLE_API_KEY,
         model=MODEL,
-        headers=headers,
         function_call_manager=None,
         audio_manager=audio_manager,
         action_manager=action_manager
@@ -141,7 +136,7 @@ async def main():
         loop.add_signal_handler(sig, handle_signal, sig)
 
     try:
-        # 1. Connect to GPT
+        # 1. Connect to Gemini Live API
         await client.connect()
 
         # Start audio streams *after* connection and loop is running
